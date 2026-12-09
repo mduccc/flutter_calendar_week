@@ -5,7 +5,10 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_calendar_week/flutter_calendar_week.dart';
 import 'package:flutter_calendar_week/src/models/week_item.dart';
 import 'package:flutter_calendar_week/src/strings.dart';
@@ -56,15 +59,11 @@ void main() {
     });
     testWidgets('showMonth: false hides the month row',
         (WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Material(
-          child: CalendarWeek(
-            minDate: DateTime.now().add(Duration(days: -365)),
-            maxDate: DateTime.now().add(Duration(days: 365)),
-            showMonth: false,
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_host(CalendarWeek(
+        minDate: DateTime.now().add(Duration(days: -365)),
+        maxDate: DateTime.now().add(Duration(days: 365)),
+        showMonth: false,
+      )));
 
       // The default month text (e.g. "January") must not appear anywhere.
       for (final month in monthDefaults) {
@@ -75,15 +74,11 @@ void main() {
     testWidgets('showMonth: true (default) shows the month row',
         (WidgetTester tester) async {
       final now = DateTime.now();
-      await tester.pumpWidget(MaterialApp(
-        home: Material(
-          child: CalendarWeek(
-            minDate: now.add(Duration(days: -365)),
-            maxDate: now.add(Duration(days: 365)),
-            showMonth: true,
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_host(CalendarWeek(
+        minDate: now.add(Duration(days: -365)),
+        maxDate: now.add(Duration(days: 365)),
+        showMonth: true,
+      )));
 
       // At least one month name must be visible.
       final monthTexts = monthDefaults
@@ -95,15 +90,11 @@ void main() {
 
     testWidgets('CalendarWeek widget is working correctly',
         (WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Material(
-          child: CalendarWeek(
-            minDate: DateTime.now().add(Duration(days: -365)),
-            maxDate: DateTime.now().add(Duration(days: 365)),
-            controller: controller,
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_host(CalendarWeek(
+        minDate: DateTime.now().add(Duration(days: -365)),
+        maxDate: DateTime.now().add(Duration(days: 365)),
+        controller: controller,
+      )));
 
       /// Test select date is less than [maxDate],
       /// update [selectedDate] and [rangeWeekDate]
@@ -165,16 +156,12 @@ void main() {
       final frDays = daysOfWeekForLocale('fr');
       final frMonths = monthsForLocale('fr');
 
-      await tester.pumpWidget(MaterialApp(
-        home: Material(
-          child: CalendarWeek(
-            locale: 'fr',
-            minDate: DateTime.now().add(Duration(days: -365)),
-            maxDate: DateTime.now().add(Duration(days: 365)),
-            showMonth: true,
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_host(CalendarWeek(
+        locale: 'fr',
+        minDate: DateTime.now().add(Duration(days: -365)),
+        maxDate: DateTime.now().add(Duration(days: 365)),
+        showMonth: true,
+      )));
 
       // Default English labels must NOT appear
       for (final day in dayOfWeekDefault) {
@@ -197,21 +184,83 @@ void main() {
         (WidgetTester tester) async {
       const customDays = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-      await tester.pumpWidget(MaterialApp(
-        home: Material(
-          child: CalendarWeek(
-            locale: 'fr',
-            dayOfWeek: customDays,
-            minDate: DateTime.now().add(Duration(days: -365)),
-            maxDate: DateTime.now().add(Duration(days: 365)),
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_host(CalendarWeek(
+        locale: 'fr',
+        dayOfWeek: customDays,
+        minDate: DateTime.now().add(Duration(days: -365)),
+        maxDate: DateTime.now().add(Duration(days: 365)),
+      )));
 
       // Custom labels must appear; locale-derived French labels must not
       final visibleCustom =
           customDays.where((d) => tester.any(find.text(d))).toList();
       expect(visibleCustom, isNotEmpty);
     });
+
+    testWidgets(
+        'inherits the ambient ScrollBehavior and enables all drag devices',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(_host(ScrollConfiguration(
+        behavior: const _MarkerScrollBehavior(),
+        child: CalendarWeek(
+          minDate: DateTime.now().add(Duration(days: -365)),
+          maxDate: DateTime.now().add(Duration(days: 365)),
+        ),
+      )));
+
+      final behavior = tester
+          .widget<ScrollConfiguration>(find
+              .descendant(
+                  of: find.byType(CalendarWeek),
+                  matching: find.byType(ScrollConfiguration))
+              .first)
+          .behavior;
+
+      expect(
+          behavior.dragDevices,
+          containsAll(<PointerDeviceKind>[
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.touch,
+            PointerDeviceKind.trackpad,
+            PointerDeviceKind.stylus,
+            PointerDeviceKind.invertedStylus,
+          ]));
+      expect(behavior.getScrollPhysics(tester.element(find.byType(PageView))),
+          isA<_MarkerScrollPhysics>());
+    });
   });
+
+  test('library does not depend on Material or Cupertino', () {
+    final forbidden = RegExp(
+        r'''import\s+['"]package:(flutter/material|flutter/cupertino|material_ui|cupertino_ui)[/.]''');
+    final offenders = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .where((f) => forbidden.hasMatch(f.readAsStringSync()))
+        .map((f) => f.path)
+        .toList();
+    expect(offenders, isEmpty);
+  });
+}
+
+/// Hosts [child] with only the widgets layer (no Material or Cupertino
+/// ancestor), as an app built on any design system would.
+Widget _host(Widget child) =>
+    Directionality(textDirection: TextDirection.ltr, child: child);
+
+class _MarkerScrollPhysics extends ClampingScrollPhysics {
+  const _MarkerScrollPhysics({super.parent});
+
+  @override
+  _MarkerScrollPhysics applyTo(ScrollPhysics? ancestor) =>
+      _MarkerScrollPhysics(parent: buildParent(ancestor));
+}
+
+class _MarkerScrollBehavior extends ScrollBehavior {
+  const _MarkerScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const _MarkerScrollPhysics();
 }

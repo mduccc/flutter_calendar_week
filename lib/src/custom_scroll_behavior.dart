@@ -1,13 +1,16 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-class CustomScrollBehavior extends MaterialScrollBehavior {
-  @override
-  Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.touch,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-        PointerDeviceKind.invertedStylus,
-      };
-}
+/// Pointer devices allowed to drag the week pages.
+const Set<PointerDeviceKind> calendarDragDevices = {
+  PointerDeviceKind.mouse,
+  PointerDeviceKind.touch,
+  PointerDeviceKind.trackpad,
+  PointerDeviceKind.stylus,
+  PointerDeviceKind.invertedStylus,
+};
+
+/// Returns the ambient [ScrollBehavior] (Material, Cupertino or plain
+/// widgets, as provided by the host app) with [calendarDragDevices] enabled.
+ScrollBehavior calendarScrollBehavior(BuildContext context) =>
+    ScrollConfiguration.of(context).copyWith(dragDevices: calendarDragDevices);

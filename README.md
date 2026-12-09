@@ -7,6 +7,9 @@ Flutter calendar week UI package
 
 <br>
 
+##### Compatibility:
+The package depends only on `package:flutter/widgets.dart`, so it works with any design system: the bundled Material/Cupertino libraries, the standalone [`material_ui`](https://pub.dev/packages/material_ui) / [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) packages, or plain widgets.
+
 ```Dart
 import 'package:flutter_calendar_week/flutter_calendar_week.dart';
 ```

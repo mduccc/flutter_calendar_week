@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_calendar_week/src/custom_scroll_behavior.dart';
 import 'package:flutter_calendar_week/src/date_item.dart';
+import 'package:flutter_calendar_week/src/default_colors.dart';
 import 'package:flutter_calendar_week/src/models/decoration_item.dart';
 import 'package:flutter_calendar_week/src/models/week_item.dart';
 import 'package:flutter_calendar_week/src/strings.dart';
@@ -265,28 +266,28 @@ class CalendarWeek extends StatefulWidget {
           DateTime? minDate,
           double height = 100,
           Widget Function(DateTime)? monthViewBuilder,
-          TextStyle dayOfWeekStyle =
-              const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600),
+          TextStyle dayOfWeekStyle = const TextStyle(
+              color: DefaultColors.blue, fontWeight: FontWeight.w600),
           FractionalOffset monthAlignment = FractionalOffset.center,
-          TextStyle dateStyle =
-              const TextStyle(color: Colors.blue, fontWeight: FontWeight.w400),
+          TextStyle dateStyle = const TextStyle(
+              color: DefaultColors.blue, fontWeight: FontWeight.w400),
           TextStyle todayDateStyle = const TextStyle(
-              color: Colors.orange, fontWeight: FontWeight.w400),
-          Color todayBackgroundColor = Colors.black12,
-          Color pressedDateBackgroundColor = Colors.blue,
-          TextStyle pressedDateStyle =
-              const TextStyle(color: Colors.white, fontWeight: FontWeight.w400),
-          Color dateBackgroundColor = Colors.transparent,
+              color: DefaultColors.orange, fontWeight: FontWeight.w400),
+          Color todayBackgroundColor = DefaultColors.black12,
+          Color pressedDateBackgroundColor = DefaultColors.blue,
+          TextStyle pressedDateStyle = const TextStyle(
+              color: DefaultColors.white, fontWeight: FontWeight.w400),
+          Color dateBackgroundColor = DefaultColors.transparent,
           Function(DateTime)? onDatePressed,
           Function(DateTime)? onDateLongPressed,
-          Color backgroundColor = Colors.white,
+          Color backgroundColor = DefaultColors.white,
           List<String>? dayOfWeek,
           List<String>? month,
           String? locale,
           bool showMonth = true,
           List<int> weekendsIndexes = weekendsIndexesDefault,
-          TextStyle weekendsStyle =
-              const TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+          TextStyle weekendsStyle = const TextStyle(
+              color: DefaultColors.red, fontWeight: FontWeight.w600),
           EdgeInsets marginMonth = const EdgeInsets.symmetric(vertical: 4),
           EdgeInsets marginDayOfWeek = const EdgeInsets.symmetric(vertical: 4),
           BoxShape dayShapeBorder = BoxShape.circle,
@@ -384,7 +385,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
       width: double.infinity,
       height: widget.height,
       child: ScrollConfiguration(
-        behavior: CustomScrollBehavior(),
+        behavior: calendarScrollBehavior(context),
         child: PageView.builder(
           controller: _pageController,
           physics: widget.physics,
@@ -418,7 +419,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
             child: Text(
               title,
               style: const TextStyle(
-                  color: Colors.blue, fontWeight: FontWeight.w600),
+                  color: DefaultColors.blue, fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
             )),

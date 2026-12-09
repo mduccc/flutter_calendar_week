@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_calendar_week/src/default_colors.dart';
 import 'package:flutter_calendar_week/src/utils/compare_date.dart';
 
 class DateItem extends StatelessWidget {
@@ -22,8 +23,8 @@ class DateItem extends StatelessWidget {
     required this.selectedDateNotifier,
     this.dateStyle,
     this.pressedDateStyle,
-    this.backgroundColor = Colors.transparent,
-    this.todayBackgroundColor = Colors.orangeAccent,
+    this.backgroundColor = DefaultColors.transparent,
+    this.todayBackgroundColor = DefaultColors.orangeAccent,
     this.pressedBackgroundColor,
     this.decorationAlignment = FractionalOffset.center,
     this.dayShapeBorder,
