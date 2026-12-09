@@ -1,3 +1,11 @@
+## [4.2.0]
+ - Remove the dependency on `package:flutter/material.dart` and `package:flutter/cupertino.dart`; the package now builds only on `package:flutter/widgets.dart` and works with bundled Material/Cupertino, the standalone `material_ui`/`cupertino_ui` packages, or plain widgets
+ - Inherit the host app's `ScrollBehavior` instead of forcing `MaterialScrollBehavior` (mouse, trackpad and stylus dragging stay enabled)
+ - Default colours keep their previous values, so the default appearance is unchanged
+ - Widen `intl` constraint to `>=0.19.0 <0.21.0` for compatibility with `material_ui`
+ - Migrate the example app to `material_ui`
+ - Run widget tests without a Material ancestor and guard `lib/` against Material/Cupertino imports
+
 ## [4.1.0]
  - Add `locale` parameter to `CalendarWeek` for automatic day/month name localisation
  - Fix `showMonth` parameter not hiding month row
