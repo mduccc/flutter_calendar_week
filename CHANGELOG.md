@@ -7,6 +7,9 @@
  - Fix `locale`, `dayOfWeek`, `month`, `minDate` and `maxDate` changes being ignored after the first build
  - Fix `previousWeek()` throwing after the calendar is removed from the tree
  - Fix `rangeWeekDate` throwing when today is outside `minDate` and `maxDate`
+ - Fix an assertion error, or a blank calendar in release mode, when a calendar is replaced by a new one with the same controller
+ - Fix the selected date not being shown when a controller is reused, e.g. after leaving a screen and coming back
+ - Fix wrong day of week labels in the last week when it is incomplete
  - Fix a date being repeated or skipped when daylight saving time changes
  - Migrate the example app to `material_ui`
  - Migrate the example iOS project to the UIScene lifecycle (minimum iOS 15.0)

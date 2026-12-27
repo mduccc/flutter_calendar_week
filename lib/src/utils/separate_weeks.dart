@@ -89,9 +89,13 @@ List<WeekItem> separateWeeks(DateTime minDate, DateTime maxDate,
   /// Fit day to list week
   if (_weeks.isNotEmpty &&
       _weeks[_weeks.length - 1].dayOfWeek.length < maxDayOfWeek) {
+    /// Continue from the first day of the week, which can be any weekday
+    final int firstWeekday = _weeks[_weeks.length - 1].days[0]!.weekday;
     for (int i = 0; i < maxDayOfWeek; i++) {
       if (i > _weeks[_weeks.length - 1].dayOfWeek.length - 1) {
-        _weeks[_weeks.length - 1].dayOfWeek.add(dayOfWeek[i]);
+        _weeks[_weeks.length - 1]
+            .dayOfWeek
+            .add(dayOfWeek[(firstWeekday - 1 + i) % maxDayOfWeek]);
         _weeks[_weeks.length - 1].days.add(null);
       }
     }
