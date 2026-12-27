@@ -212,7 +212,9 @@ class CalendarWeek extends StatefulWidget {
   /// Condition show month
   final bool monthDisplay;
 
-  /// List contain indexes of weekends from days titles list
+  /// List contain indexes of weekends from days titles list, from 0 for Monday
+  /// to 6 for Sunday. [weekendsStyle] is applied to both titles and dates of
+  /// these days
   final List<int> weekendsIndexes;
 
   /// Margin day of week row
@@ -498,7 +500,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
                 ? widget.monthViewBuilder!(
                     weeks.days.firstWhere((el) => el != null)!)
                 : _monthItem(weeks.month),
-          _dayOfWeek(weeks.dayOfWeek),
+          _dayOfWeek(weeks),
           Expanded(child: _dates(weeks.days))
         ],
       );
@@ -516,14 +518,26 @@ class _CalendarWeekState extends State<CalendarWeek> {
             )),
       );
 
-  Widget _dayOfWeek(List<String> dayOfWeek) => Container(
-        margin: widget.marginDayOfWeek,
-        child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: dayOfWeek.map(_dayOfWeekItem).toList()),
-      );
+  /// Whether [weekday], as in [DateTime.weekday], is a weekend
+  bool _isWeekend(int weekday) => widget.weekendsIndexes.contains(weekday - 1);
 
-  Widget _dayOfWeekItem(String title) => Container(
+  /// Weekends are found by position because titles can be the same, e.g. 'S'
+  /// for both Saturday and Sunday
+  Widget _dayOfWeek(WeekItem week) {
+    final firstWeekday = week.days.first!.weekday;
+    return Container(
+      margin: widget.marginDayOfWeek,
+      child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (int i = 0; i < week.dayOfWeek.length; i++)
+              _dayOfWeekItem(week.dayOfWeek[i],
+                  _isWeekend((firstWeekday - 1 + i) % maxDayOfWeek + 1))
+          ]),
+    );
+  }
+
+  Widget _dayOfWeekItem(String title, bool isWeekend) => Container(
       alignment: Alignment.center,
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -531,11 +545,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
           width: 50,
           child: Text(
             title,
-            style: widget.weekendsIndexes
-                        .indexOf(widget.daysOfWeek.indexOf(title)) !=
-                    -1
-                ? widget.weekendsStyle
-                : widget.dayOfWeekStyle,
+            style: isWeekend ? widget.weekendsStyle : widget.dayOfWeekStyle,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
           ),
@@ -551,7 +561,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
       date: date,
       dateStyle: compareDate(date, controller.today)
           ? widget.todayDateStyle
-          : date != null && (date.weekday == 6 || date.weekday == 7)
+          : date != null && _isWeekend(date.weekday)
               ? widget.weekendsStyle
               : widget.dateStyle,
       pressedDateStyle: widget.datePressedStyle,

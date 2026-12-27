@@ -220,6 +220,41 @@ void main() {
       expect(visibleCustom, isNotEmpty);
     });
 
+    for (final labels in [
+      dayOfWeekDefault,
+      ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+    ]) {
+      for (final weekends in [
+        weekendsIndexesDefault,
+        [4, 5],
+        [6],
+        <int>[]
+      ]) {
+        testWidgets('weekendsIndexes $weekends styles labels $labels and dates',
+            (WidgetTester tester) async {
+          const weekendsStyle = TextStyle(color: Color(0xFF123456));
+          await tester.pumpWidget(_host(CalendarWeek(
+              controller: controller,
+              dayOfWeek: labels,
+              showMonth: false,
+              weekendsIndexes: weekends,
+              weekendsStyle: weekendsStyle)));
+          // Leave the current week because today has its own style.
+          controller!.nextWeek();
+          await tester.pumpAndSettle();
+
+          final isWeekend = controller!.rangeWeekDate
+              .map((date) => weekends.contains(date!.weekday - 1))
+              .toList();
+          final styled = tester
+              .widgetList<Text>(find.byType(Text))
+              .map((text) => text.style == weekendsStyle)
+              .toList();
+          expect(styled, [...isWeekend, ...isWeekend]);
+        });
+      }
+    }
+
     testWidgets(
         'inherits the ambient ScrollBehavior and enables all drag devices',
         (WidgetTester tester) async {
