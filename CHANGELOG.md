@@ -10,6 +10,7 @@
  - Fix an assertion error, or a blank calendar in release mode, when a calendar is replaced by a new one with the same controller
  - Fix the selected date not being shown when a controller is reused, e.g. after leaving a screen and coming back
  - Fix wrong day of week labels in the last week when it is incomplete
+ - Fix `weekendsIndexes` being applied only to day of week labels and not to dates
  - Fix a date being repeated or skipped when daylight saving time changes
  - Migrate the example app to `material_ui`
  - Migrate the example iOS project to the UIScene lifecycle (minimum iOS 15.0)
