@@ -71,6 +71,15 @@ void main() {
       }
     });
 
+    test('separateWeeks labels an incomplete last week in order', () {
+      // Wednesday to the Thursday of the next week
+      final last = separateWeeks(DateTime(2026, 12, 2), DateTime(2026, 12, 10),
+              dayOfWeekDefault, monthDefaults)
+          .last;
+      expect(last.days.whereType<DateTime>().map((d) => d.day), [9, 10]);
+      expect(last.dayOfWeek, ['WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON', 'TUE']);
+    });
+
     testWidgets('showMonth: false hides the month row',
         (WidgetTester tester) async {
       await tester.pumpWidget(_host(CalendarWeek(
@@ -325,6 +334,87 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.rangeWeekDate, isNotEmpty);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('new calendar takes over the controller of the old one',
+        (WidgetTester tester) async {
+      final controller = CalendarWeekController();
+      Widget build(int key) =>
+          _host(CalendarWeek(key: ValueKey(key), controller: controller));
+
+      await tester.pumpWidget(build(1));
+      controller.jumpToDate(day(14));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(build(2));
+      expect(tester.takeException(), isNull);
+      expect(controller.hasClient, true);
+      expect(find.text('${day(14).day}'), findsOneWidget);
+
+      controller.nextWeek();
+      await tester.pumpAndSettle();
+      expect(find.text('${day(21).day}'), findsOneWidget);
+    });
+
+    testWidgets('two calendars can swap controllers',
+        (WidgetTester tester) async {
+      final a = CalendarWeekController();
+      final b = CalendarWeekController();
+      Widget build(List<CalendarWeekController> controllers) =>
+          _host(Column(children: [
+            for (final controller in controllers)
+              CalendarWeek(controller: controller)
+          ]));
+
+      await tester.pumpWidget(build([a, b]));
+      a.jumpToDate(day(14));
+      b.jumpToDate(day(-14));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(build([b, a]));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      Finder inCalendar(int index, DateTime date) => find.descendant(
+          of: find.byType(CalendarWeek).at(index),
+          matching: find.text('${date.day}'));
+      expect(inCalendar(0, day(-14)), findsOneWidget);
+      expect(inCalendar(1, day(14)), findsOneWidget);
+      expect(a.selectedDate, day(14));
+      expect(b.selectedDate, day(-14));
+    });
+
+    testWidgets('reports a controller shared by two calendars',
+        (WidgetTester tester) async {
+      final controller = CalendarWeekController();
+      await tester.pumpWidget(_host(Column(children: [
+        CalendarWeek(controller: controller),
+        CalendarWeek(controller: controller),
+      ])));
+      expect(tester.takeException(), isAssertionError);
+    });
+
+    testWidgets('shows the selected date again after a remount',
+        (WidgetTester tester) async {
+      const pressed = Color(0xFF123456);
+      final controller = CalendarWeekController();
+      final calendar = _host(CalendarWeek(
+          controller: controller, pressedDateBackgroundColor: pressed));
+
+      await tester.pumpWidget(calendar);
+      controller.jumpToDate(day(21));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      expect(controller.hasClient, false);
+      await tester.pumpWidget(calendar);
+
+      expect(find.text('${day(21).day}'), findsOneWidget);
+      expect(controller.rangeWeekDate.any((d) => compareDate(d, day(21))),
+          true);
+      expect(
+          find.byWidgetPredicate((widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).color == pressed),
+          findsOneWidget);
     });
 
     testWidgets('controller calls after unmount are ignored',
