@@ -63,8 +63,17 @@ List<WeekItem> separateWeeks(DateTime minDate, DateTime maxDate,
       _days.clear();
     }
 
-    /// Push a next day
-    minDateCloned = minDateCloned.add(Duration(days: 1));
+    /// Push a next day. Adding a 24 hours [Duration] instead would repeat or
+    /// skip a date when daylight saving time changes
+    minDateCloned = DateTime(
+        minDateCloned.year,
+        minDateCloned.month,
+        minDateCloned.day + 1,
+        minDate.hour,
+        minDate.minute,
+        minDate.second,
+        minDate.millisecond,
+        minDate.microsecond);
   }
 
   /// If [while] about is not end with last day of week, add items less
