@@ -57,6 +57,20 @@ void main() {
           findCurrentWeekIndexByDate(DateTime(2020, 1, 9), separated);
       expect(currentWeekIndex, 1);
     });
+    // Only meaningful in a time zone with daylight saving time, e.g. run with
+    // TZ=America/New_York.
+    test('separateWeeks contains each date once', () {
+      final dates = separateWeeks(DateTime(2026, 7, 1), DateTime(2027, 6, 30),
+              dayOfWeekDefault, monthDefaults)
+          .expand((week) => week.days)
+          .whereType<DateTime>()
+          .toList();
+      expect(dates.length, 365);
+      for (int i = 0; i < dates.length; i++) {
+        expect(compareDate(dates[i], DateTime(2026, 7, 1 + i)), true);
+      }
+    });
+
     testWidgets('showMonth: false hides the month row',
         (WidgetTester tester) async {
       await tester.pumpWidget(_host(CalendarWeek(
@@ -227,6 +241,114 @@ void main() {
           ]));
       expect(behavior.getScrollPhysics(tester.element(find.byType(PageView))),
           isA<_MarkerScrollPhysics>());
+    });
+  });
+
+  group('CalendarWeek rebuild', () {
+    final now = DateTime.now();
+    DateTime day(int offset) => DateTime(now.year, now.month, now.day + offset);
+    int weekCount(WidgetTester tester) => tester
+        .widget<PageView>(find.byType(PageView))
+        .childrenDelegate
+        .estimatedChildCount!;
+
+    testWidgets('keeps weeks when the controller is created inside build',
+        (WidgetTester tester) async {
+      late CalendarWeekController latest;
+      Widget build() => _host(CalendarWeek(
+          controller: latest = CalendarWeekController(),
+          minDate: day(-60),
+          maxDate: day(60)));
+
+      await tester.pumpWidget(build());
+      final count = weekCount(tester);
+      latest.jumpToDate(day(14));
+      await tester.pumpAndSettle();
+      expect(find.text('${day(14).day}'), findsOneWidget);
+
+      final old = latest;
+      await tester.pumpWidget(build());
+      await tester.pumpAndSettle();
+      expect(weekCount(tester), count);
+      expect(find.text('${day(14).day}'), findsOneWidget);
+      expect(latest.selectedDate, day(14));
+      expect(old.hasClient, false);
+
+      latest.nextWeek();
+      await tester.pumpAndSettle();
+      expect(find.text('${day(21).day}'), findsOneWidget);
+    });
+
+    testWidgets('updates labels when locale changes',
+        (WidgetTester tester) async {
+      Widget build(String locale) => _host(CalendarWeek(
+          locale: locale, minDate: day(-60), maxDate: day(60)));
+
+      await tester.pumpWidget(build('en'));
+      expect(find.text('MON'), findsOneWidget);
+      await tester.pumpWidget(build('fr'));
+      expect(find.text('MON'), findsNothing);
+      expect(find.text(daysOfWeekForLocale('fr').first), findsOneWidget);
+    });
+
+    testWidgets('keeps the visible week when minDate and maxDate change',
+        (WidgetTester tester) async {
+      final controller = CalendarWeekController();
+      var weekChanges = 0;
+      Widget build(int min, int max) => _host(CalendarWeek(
+          controller: controller,
+          minDate: day(min),
+          maxDate: day(max),
+          onWeekChanged: () => weekChanges++));
+
+      await tester.pumpWidget(build(-60, 60));
+      controller.jumpToDate(day(20));
+      await tester.pumpAndSettle();
+      weekChanges = 0;
+
+      for (final range in [
+        [-200, 200],
+        [-3, 30],
+        [-61, 60]
+      ]) {
+        await tester.pumpWidget(build(range[0], range[1]));
+        await tester.pumpAndSettle();
+        expect(find.text('${day(20).day}'), findsOneWidget);
+        expect(controller.selectedDate, day(20));
+        expect(controller.rangeWeekDate.any((d) => compareDate(d, day(20))),
+            true);
+      }
+      expect(weekChanges, 0);
+
+      // The selected date is no longer in range.
+      await tester.pumpWidget(build(-60, 7));
+      await tester.pumpAndSettle();
+      expect(controller.rangeWeekDate, isNotEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('controller calls after unmount are ignored',
+        (WidgetTester tester) async {
+      final controller = CalendarWeekController();
+      await tester.pumpWidget(_host(CalendarWeek(controller: controller)));
+      await tester.pumpWidget(const SizedBox());
+
+      controller.previousWeek();
+      controller.nextWeek();
+      controller.jumpToDate(day(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows the first week when today is out of range',
+        (WidgetTester tester) async {
+      final controller = CalendarWeekController();
+      await tester.pumpWidget(_host(CalendarWeek(
+          controller: controller, minDate: day(30), maxDate: day(90))));
+
+      expect(controller.rangeWeekDate.first, day(30));
+      controller.nextWeek();
+      await tester.pumpAndSettle();
+      expect(controller.rangeWeekDate.first, day(37));
     });
   });
 

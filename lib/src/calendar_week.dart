@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_calendar_week/src/custom_scroll_behavior.dart';
 import 'package:flutter_calendar_week/src/date_item.dart';
@@ -98,6 +99,7 @@ Example:
   /// Detaches this controller when the widget is disposed.
   void _detach() {
     _hasClient = false;
+    _currentWeekIndex = 0;
     _weeks.clear();
   }
 
@@ -358,23 +360,87 @@ class _CalendarWeekState extends State<CalendarWeek> {
     );
   }
 
-  void _setUp() {
+  List<WeekItem> _separateWeeks() => separateWeeks(
+      widget.minDate, widget.maxDate, widget.daysOfWeek, widget.months);
+
+  void _attachController(List<WeekItem> weeks, int currentWeekIndex) {
     assert(!controller.hasClient);
-    final weeks = separateWeeks(
-        widget.minDate, widget.maxDate, widget.daysOfWeek, widget.months);
     controller._attach(
       weeks: weeks,
-      currentWeekIndex: findCurrentWeekIndexByDate(controller.today, weeks),
+      currentWeekIndex: currentWeekIndex,
       onJumpToDate: _jumToDateHandler,
       onJumpToWeek: _jumpToWeekHandler,
     );
+  }
+
+  void _setUp() {
+    final weeks = _separateWeeks();
+    final todayIndex = findCurrentWeekIndexByDate(controller.today, weeks);
+
+    /// Show the first week when today is out of [minDate] and [maxDate]
+    _attachController(weeks, todayIndex == -1 ? 0 : todayIndex);
     _pageController = PageController(initialPage: controller._currentWeekIndex);
+  }
+
+  /// Whether the weeks built for [oldWidget] are outdated. [minDate] and
+  /// [maxDate] are compared by day because they are often derived from
+  /// [DateTime.now], which differs on every build.
+  bool _weeksChanged(CalendarWeek oldWidget) =>
+      !compareDate(oldWidget.minDate, widget.minDate) ||
+      !compareDate(oldWidget.maxDate, widget.maxDate) ||
+      !listEquals(oldWidget.daysOfWeek, widget.daysOfWeek) ||
+      !listEquals(oldWidget.months, widget.months);
+
+  /// Index in [weeks] of the week which keeps the visible dates of
+  /// [oldController] on screen.
+  int _findVisibleWeekIndex(
+      CalendarWeekController oldController, List<WeekItem> weeks) {
+    final visibleDates = oldController.rangeWeekDate;
+    final selectedDate = oldController.selectedDate;
+    final index = findCurrentWeekIndexByDate(
+        visibleDates.any((date) => compareDate(date, selectedDate))
+            ? selectedDate
+            : visibleDates.first!,
+        weeks);
+    return index != -1
+        ? index
+        : oldController._currentWeekIndex.clamp(0, weeks.length - 1);
   }
 
   @override
   void initState() {
     super.initState();
     _setUp();
+  }
+
+  @override
+  void didUpdateWidget(CalendarWeek oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldController = oldWidget.controller ?? _defaultController;
+    final weeksChanged = _weeksChanged(oldWidget);
+    if (!weeksChanged && identical(oldController, controller)) {
+      return;
+    }
+
+    final oldWeekIndex = oldController._currentWeekIndex;
+    final weeks =
+        weeksChanged ? _separateWeeks() : List.of(oldController._weeks);
+    final weekIndex = weeksChanged
+        ? _findVisibleWeekIndex(oldController, weeks)
+        : oldWeekIndex;
+
+    oldController._detach();
+    _attachController(weeks, weekIndex);
+    controller._selectedDate ??= oldController._selectedDate;
+
+    if (weekIndex != oldWeekIndex) {
+      /// The new [PageController] also gives the [PageView] a new key, so it
+      /// opens at [weekIndex] without reporting a week change.
+      final oldPageController = _pageController;
+      _pageController = PageController(initialPage: weekIndex);
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => oldPageController.dispose());
+    }
   }
 
   @override
@@ -387,6 +453,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
       child: ScrollConfiguration(
         behavior: calendarScrollBehavior(context),
         child: PageView.builder(
+          key: ObjectKey(_pageController),
           controller: _pageController,
           physics: widget.physics,
           itemCount: controller._weeks.length,
@@ -501,6 +568,7 @@ class _CalendarWeekState extends State<CalendarWeek> {
   @override
   void dispose() {
     controller._detach();
+    _pageController.dispose();
     _selectedDateNotifier.dispose();
     super.dispose();
   }

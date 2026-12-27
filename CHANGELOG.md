@@ -3,7 +3,13 @@
  - Inherit the host app's `ScrollBehavior` instead of forcing `MaterialScrollBehavior` (mouse, trackpad and stylus dragging stay enabled)
  - Default colours keep their previous values, so the default appearance is unchanged
  - Widen `intl` constraint to `>=0.19.0 <0.21.0` for compatibility with `material_ui`
+ - Fix the calendar going blank when the parent rebuilds with a new `CalendarWeekController`
+ - Fix `locale`, `dayOfWeek`, `month`, `minDate` and `maxDate` changes being ignored after the first build
+ - Fix `previousWeek()` throwing after the calendar is removed from the tree
+ - Fix `rangeWeekDate` throwing when today is outside `minDate` and `maxDate`
+ - Fix a date being repeated or skipped when daylight saving time changes
  - Migrate the example app to `material_ui`
+ - Migrate the example iOS project to the UIScene lifecycle (minimum iOS 15.0)
  - Run widget tests without a Material ancestor and guard `lib/` against Material/Cupertino imports
 
 ## [4.1.0]
